@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es" ng-app="quizApp">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz interactivo Python MySQL</title>
+
+<!-- AngularJS + Animations -->
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular-animate.js"></script>
+
+<!-- jsPDF para exportar PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- Fuente moderna -->
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================ FUENTE Y FONDO ============================ */
+body {
+  font-family: 'Roboto Mono', monospace;
+  background: linear-gradient(135deg, #0a0f23, #101c3c, #182748);
+  color: #e0e6f0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ============================ HEADER ============================ */
+header {
+  text-align: center;
+  font-size: 1.8rem;
+  font-weight: bold;
+  padding: 20px;
+  background: rgba(10,15,35,0.8);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  color: #ede60f;
+}
+
+/* ============================ CONTENEDOR PRINCIPAL ============================ */
+.main-content {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.container {
+  background: rgba(20,30,50,0.9);
+  color: #e0e6f0;
+  width: 100%;
+  max-width: 800px;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+  animation: fadeInContainer 0.8s ease;
+}
+
+@keyframes fadeInContainer {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================ PREGUNTAS ============================ */
+.question {
+  font-size: 1.3rem;
+  margin-bottom: 20px;
+  min-height: 60px;
+}
+
+.option {
+  padding: 12px 15px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+  background: #1a2b44;
+  color: #c0d8ff;
+}
+
+.option:hover { background: #2a3f6a; }
+.option.correct { 
+  background: #2e7d32; 
+  border-color: #00ffc3; 
+  animation: pulse 0.4s ease; 
+}
+.option.incorrect { 
+  background: #7d1e2f; 
+  border-color: #ff5370; 
+  animation: shake 0.4s ease; 
+}
+
+@keyframes shake {
+  0%,100%{ transform: translateX(0); }
+  25%{ transform: translateX(-5px); }
+  50%{ transform: translateX(5px); }
+  75%{ transform: translateX(-5px); }
+}
+
+@keyframes pulse {
+  0%{transform:scale(1);}
+  50%{transform:scale(1.05);}
+  100%{transform:scale(1);}
+}
+
+/* ============================ ANIMACIONES ============================ */
+.fade.ng-enter {
+  opacity: 0;
+  transform: translateX(20px);
+}
+.fade.ng-enter-active {
+  opacity: 1;
+  transform: translateX(0);
+  transition: all 0.4s ease;
+}
+.fade.ng-leave {
+  opacity: 1;
+}
+.fade.ng-leave-active {
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: all 0.4s ease;
+}
+
+/* ============================ RESULTADO ============================ */
+.result { 
+  text-align: center; 
+  animation: fadeIn 0.6s ease; 
+}
+
+@keyframes fadeIn { 
+  from{opacity:0; transform:scale(0.9);} 
+  to{opacity:1; transform:scale(1);} 
+}
+
+/* ============================ BOTONES ============================ */
+button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #0f3057;
+  color: #a0eaff;
+  cursor: pointer;
+  margin-top: 20px;
+  transition: all 0.3s ease;
+}
+button:hover { background: #1c4f7a; transform: scale(1.05); }
+
+/* ============================ TABLA ============================ */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  background: #101c3c;
+  color: #c0d8ff;
+  border: 1px solid #2a3f6a;
+}
+th { background-color: #0f3057; color: #a0eaff; }
+td { border-color: #2a3f6a; }
+
+/* ============================ FOOTER ============================ */
+footer {
+  background: rgba(10,15,35,0.8);
+  color: #7db9ff;
+  text-align: center;
+  padding: 15px;
+  backdrop-filter: blur(6px);
+}
+
+/* ============================ RESPONSIVE ============================ */
+@media(max-width:600px){
+  .container{ padding:20px; }
+}
+
+/* ============================ PROGRESS BAR ============================ */
+.progress-wrapper{
+  margin-bottom: 25px;
+}
+
+.progress-header{
+  display:flex;
+  justify-content:space-between;
+  font-size:0.9rem;
+  margin-bottom:8px;
+  color:#ffd700;
+}
+
+.progress-bar{
+  width:100%;
+  height:10px;
+  background:#1a2b44;
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow: inset 0 0 10px rgba(0,0,0,0.6);
+}
+
+.progress-fill{
+  height:100%;
+  width:0%;
+  border-radius:20px;
+  background: linear-gradient(
+    90deg,
+    #b8860b,
+    #ffd700,
+    #fff8dc,
+    #ffd700,
+    #b8860b
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2.5s linear infinite;
+  transition: width 0.5s ease-in-out;
+}
+
+@keyframes shimmer{
+  0%{ background-position: -200% 0; }
+  100%{ background-position: 200% 0; }
+}
+</style>
+</head>
+
+<body ng-controller="QuizController">
+
+<header>Quiz interactivo Python MySQL 🌐🐍</header>
+
+<div class="main-content">
+  <div class="container">
+    <h3>Responde a todas las preguntas</h3>
+    <!--<p>Puntaje: {{score}} / {{questions.length}}</p>-->
+    <!-- PROGRESO -->
+    <div ng-if="!quizFinished" class="progress-wrapper">
+      <div class="progress-header">
+        <span>Pregunta {{currentQuestionIndex + 1}} de {{questions.length}}</span>
+        <span>{{ getProgressPercentage() | number:0 }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill"
+             ng-style="{'width': getProgressPercentage() + '%'}">
+        </div>
+      </div>
+    </div>
+
+    <!-- Preguntas -->
+    <div ng-if="!quizFinished" class="fade">
+      <div class="question">
+        {{currentQuestionIndex+1}}. {{currentQuestion.question}}
+      </div>
+
+      <div ng-repeat="option in currentQuestion.options track by $index"
+           class="option"
+           ng-class="getOptionClass($index)"
+           ng-click="selectAnswer($index)">
+        {{option}}
+      </div>
+    </div>
+
+    <!-- Resultado Final -->
+    <div ng-if="quizFinished" class="result fade">
+      <h3>🎉 Resultado Final</h3>
+      <!--<p>Puntaje total: <strong>{{score}}</strong></p>-->
+      <p>Correctas: {{correctAnswers}}</p>
+      <p>Incorrectas: {{incorrectAnswers}}</p>
+      <h4>{{performanceMessage()}}</h4>
+
+      <!-- Tabla resumen -->
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Pregunta</th>
+            <th>Tu respuesta</th>
+            <th>Respuesta correcta</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="q in questions track by $index">
+            <td>{{$index+1}}</td>
+            <td>{{q.question}}</td>
+            <td>{{userAnswers[$index]}}</td>
+            <td>{{q.options[q.answer]}}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <button ng-click="sendResultsToGoogle()">Enviar</button>
+      <p ng-if="resultsSent" style="color:#00ffc3; font-weight:bold;">
+         ✅ Respuestas enviadas correctamente
+      </p>
+      <button ng-click="downloadPDF()">📄 Descargar PDF</button>
+      <button ng-click="restartQuiz()">Reiniciar</button>
+    </div>
+
+  </div>
+</div>
+
+<footer>Developed by 🛸 Jonathan López</footer>
+
+<script>
+angular.module('quizApp', ['ngAnimate'])
+.controller('QuizController', function($scope, $timeout){
+  $scope.questions = [
+        {
+            question: "¿Qué librería utilizamos en Python para conectarse a MySQL?",
+            options: ["sql", "sqlite3", "pymysql", "pysql"],
+            answer: 2
+        },
+        {
+            question: "¿Cuál es la función para establecer una conexión con MySQL usando PyMySQL?",
+            options: ["connect", "connect_mysql", "mysql.connector.connect", "mysql_connect"],
+            answer: 0
+        },
+        {
+            question: "¿Qué parametros se requieren para establecer una conexión?",
+            options: ["hosting-user-password-database", "host-users-password-databases", "host-user-password-database-logs", "host-user-password-database"],
+            answer: 3
+        },
+        {
+            question: "¿Puedo guardar una consulta MySQL en una variable de Python?",
+            options: ["Obviamente NO", "Por supuesto que SÍ", "Depende de la Base de datos"],
+            answer: 1
+        },
+        {
+            question: "¿Qué metodo se utiliza para cear el gestor de filas de Python?",
+            options: ["cursor()", "cur()", "cursors()", "make_cursor()"],
+            answer: 0
+        },
+        {
+            question: "¿Cuál de los siguientes comandos permite obtener todos los registros de una tabla?",
+            options: ["SELECT * FROM tabla", "GET * FROM tabla", "FETCH ALL FROM tabla", "RETRIEVE tabla"],
+            answer: 0
+        },
+        {
+            question: "¿Qué método se utiliza para guardar y refrescar cambios en la base de datos con PyMySQL?",
+            options: ["apply()", "save()", "update()", "commit()"],
+            answer: 3
+        },
+        {
+            question: "¿Cómo se cierra la conexión a MySQL con PyMySQL?",
+            options: ["c.close()", "close.c()", "c.end()", "disconnect()"],
+            answer: 0
+        },
+        {
+            question: "¿Qué método permite recuperar un solo registro de la consulta?",
+            options: ["one()", "fetchall()", "get_one()", "fetchone()"],
+            answer: 3
+        },
+        {
+            question: "Qué metódo se utiliza para enviar variables como parámetros?",
+            options: ["Usando f-strings", "format()", "Concatenando Strings"],
+            answer: 1
+        },
+        {
+            question: "¿Qué objeto devuelve fetchall()?",
+            options: ["Tuplas", "Listas", "Diccionarios", "Filas"],
+            answer: 0
+        },
+        {
+            question: "¿Cómo se inserta un registro con pymysql?",
+            options: ["INSERT INTO tabla VALUES ({},{}).format(variable1,variable2)", "INSERT INTO tabla VALUES ().format(dato1,dato2)", "INSERT INTO tabla VALUES (?, ?)", "INSERT INTO tabla VALUES (:a,:b)"],
+            answer: 0
+        },
+        {
+            question: "¿Qué comando permite eliminar un registro en MySQL?",
+            options: ["DROP", "DELETE", "REMOVE", "ELIMINATE"],
+            answer: 1
+        },
+        {
+            question: "¿Qué se debe hacer después de un INSERT para que se guarde desde Python con MySQL?",
+            options: ["Nada", "Cerrar la conexión", "Hacer commit()", "Ejecutar fetchall()"],
+            answer: 2
+        },
+        {
+            question: "¿Cómo se maneja un error de conexión o derivado del CRUD desde Python?",
+            options: ["try-except", "if-error", "except mysql.connector.Error", "try-catch"],
+            answer: 0
+        },
+        {
+            question: "¿Qué método reservado se usa para invocar una acción al cerrar una ventana?",
+            options: ["eventoCierre", "close", "closeEvent", "closeWindow"],
+            answer: 2
+        },
+        {
+            question: "¿Cuál es la forma correcta de iterar sobre resultados obtenidos con fetchall()?",
+            options: ["for fila in resultados:", "while cursor.fetchall():", "for fila in resultados():"],
+            answer: 0
+        },
+        {
+            question: "¿Qué tipo de objeto devuelve una consulta vacia?",
+            options: ["Void", "''", "ERROR", "None"],
+            answer: 3
+        },
+        {
+            question: "¿Qué comando se usa para actualizar registros en MySQL usando PyMySQL?",
+            options: ["UPDATE tabla SET columna=valor WHERE condición", "UPDATE tabla SET columna=valor WHERE condición (IF)", "UPDATE host.tabla SET columna=valor WHERE condición",],
+            answer: 0
+        },
+        {
+            question: "¿Que es una llave primaria?",
+            options: ["El identificador de una base de datos", "El identificador de un registro de una tabla de una base de datos" ,"El identificador de una tabla de la base de datos"],
+            answer: 1
+        }
+  ];
+
+  $scope.currentQuestionIndex = 0;
+  $scope.score = 0;
+  $scope.correctAnswers = 0;
+  $scope.incorrectAnswers = 0;
+  $scope.quizFinished = false;
+  $scope.selectedAnswer = null;
+  $scope.currentQuestion = $scope.questions[0];
+  $scope.userAnswers = [];
+  $scope.resultsSent = false;
+
+  $scope.getProgressPercentage = function(){
+    return ($scope.currentQuestionIndex / $scope.questions.length) * 100;
+  };
+
+  $scope.selectAnswer = function(index){
+    if($scope.selectedAnswer !== null) return;
+
+    $scope.selectedAnswer = index;
+    $scope.userAnswers[$scope.currentQuestionIndex] = $scope.currentQuestion.options[index];
+
+    if(index === $scope.currentQuestion.answer){
+      $scope.score++;
+      $scope.correctAnswers++;
+    } else {
+      $scope.incorrectAnswers++;
+    }
+
+    $timeout(nextQuestion, 800);
+  };
+
+  function nextQuestion(){
+    $scope.selectedAnswer = null;
+    $scope.currentQuestionIndex++;
+    if($scope.currentQuestionIndex < $scope.questions.length){
+      $scope.currentQuestion = $scope.questions[$scope.currentQuestionIndex];
+    } else {
+      $scope.quizFinished = true;
+    }
+  }
+
+  $scope.getOptionClass = function(index){
+    if($scope.selectedAnswer === null) return '';
+    if(index === $scope.currentQuestion.answer) return 'correct';
+    if(index === $scope.selectedAnswer) return 'incorrect';
+    return '';
+  };
+
+  $scope.performanceMessage = function(){
+    let percent = ($scope.score / $scope.questions.length) * 100;
+    if(percent === 100) return "🏆 ¡Perfecto! Eres un experto en Python con MySQL.";
+    if(percent >= 70) return "💪 ¡Muy buen trabajo!";
+    if(percent >= 40) return "🙂 Buen intento, puedes mejorar.";
+    return "📚 Sigue practicando Python y MySQL.";
+  };
+
+  $scope.restartQuiz = function(){
+    $scope.currentQuestionIndex = 0;
+    $scope.score = 0;
+    $scope.correctAnswers = 0;
+    $scope.incorrectAnswers = 0;
+    $scope.quizFinished = false;
+    $scope.selectedAnswer = null;
+    $scope.currentQuestion = $scope.questions[0];
+    $scope.userAnswers = [];
+  };
+
+    // ================= Script Sheets =================
+    $scope.sendResultsToGoogle = function(){
+
+    if($scope.resultsSent){
+        alert("Las respuestas ya fueron enviadas.");
+        return;
+    }
+
+    let userName = prompt("Por favor ingresa tu nombre:");
+
+    if(!userName || userName.trim() === ""){
+        alert("El nombre no puede estar vacío.");
+        return;
+    }
+
+    const data = {
+        name: userName.trim(), // NUEVO
+        score: $scope.score,
+        correct: $scope.correctAnswers,
+        incorrect: $scope.incorrectAnswers,
+        answers: $scope.userAnswers
+    };
+
+    fetch("https://script.google.com/macros/s/AKfycbxc4gfH7g80qwkGJXKpR1Cci3mCCW3wKwYuyHWjHthJMiHXFwNv5FLO8_kVwTjspsKR/exec", {
+        method: "POST",
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(response => {
+        console.log("Guardado en Google Sheets:", response);
+        $scope.resultsSent = true;
+        $scope.$apply(); // Forzar actualización Angular
+    })
+    .catch(error => {
+        console.error("Error:", error);
+        alert("Hubo un error al enviar los resultados.");
+    });
+    };
+
+  // ================= PDF =================
+$scope.downloadPDF = function(){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    doc.setFont("Courier", "normal"); // Monospace
+    doc.setFontSize(12);
+
+    const pageHeight = doc.internal.pageSize.height;
+    const margin = 14;
+    const lineHeight = 7;
+    let y = margin;
+
+    doc.text("Resumen del Quiz Python MySQL", margin, y);
+    y += 10;
+
+    $scope.questions.forEach((q,i)=>{
+        if(y + 3*lineHeight > pageHeight - margin){
+            doc.addPage();
+            y = margin;
+        }
+
+        // Pregunta en negritas
+        doc.setFont(undefined, "bold");
+        doc.text(`${i+1}. ${q.question}`, margin, y);
+        y += lineHeight;
+
+        // Respuesta del usuario
+        doc.setFont(undefined, "normal");
+        if($scope.userAnswers[i] === q.options[q.answer]){
+            // Correcta → verde
+            doc.setTextColor(0,150,0);
+        } else {
+            // Incorrecta → rojo
+            doc.setTextColor(200,0,0);
+        }
+        doc.text(`Tu respuesta: ${$scope.userAnswers[i]}`, margin, y);
+        y += lineHeight;
+
+        // Respuesta correcta → verde
+        doc.setTextColor(0,150,0);
+        doc.text(`Respuesta correcta: ${q.options[q.answer]}`, margin, y);
+        y += lineHeight + 3;
+
+        // Reset color
+        doc.setTextColor(0,0,0);
+    });
+
+    doc.save("Resumen_Python_MySQL.pdf");
+};
+});
+</script>
+
+</body>
+</html>
